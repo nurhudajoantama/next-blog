@@ -17,14 +17,26 @@ export interface SeoProps {
   isBlogPost?: boolean;
 }
 
+const toAbsoluteUrl = (value?: string) => {
+  if (!value) return config.siteUrl;
+
+  try {
+    return new URL(value, config.siteUrl).toString();
+  } catch {
+    return config.siteUrl;
+  }
+};
+
 const Seo: React.FC<SeoProps> = ({ dataPage, postData, isBlogPost = false }) => {
   const postMeta = dataPage || postData || undefined;
 
   const title = postMeta?.title || config.siteTitle;
   const description = postMeta?.description || config.siteDescription;
-  const image = postData ? `${config.siteUrl}${postData?.thumbnail}` : config.siteLogo;
+  const image = toAbsoluteUrl(postData?.thumbnail || dataPage?.image || config.siteLogo);
 
-  const url = (postData ? `${config.siteUrl}/blog/${postData?.slug}` : undefined) || (dataPage?.url ? `${config.siteUrl}${dataPage.url}` : config.siteUrl);
+  const url = toAbsoluteUrl(
+    (postData ? `/blog/${postData.slug}` : undefined) || dataPage?.url || "/"
+  );
   const date = isBlogPost ? postData?.date : undefined;
 
   return (
@@ -38,17 +50,24 @@ const Seo: React.FC<SeoProps> = ({ dataPage, postData, isBlogPost = false }) => 
 
       {/* OpenGraph tags */}
       <meta property="og:url" content={url} />
-      {isBlogPost ? <meta property="og:type" content="article" /> : null}
+      <meta property="og:type" content={isBlogPost ? "article" : "website"} />
+      <meta property="og:site_name" content={config.siteTitleShort} />
       <meta property="og:title" content={title} />
       <meta property="og:description" content={description} />
       <meta property="og:image" content={image} />
+      <meta property="og:image:secure_url" content={image} />
+      <meta property="og:image:width" content="1200" />
+      <meta property="og:image:height" content="630" />
+      <meta property="og:image:alt" content={title} />
 
       {/* Twitter Card tags */}
       <meta name="twitter:card" content="summary_large_image" />
+      <meta name="twitter:site" content={config.twitter} />
       <meta name="twitter:creator" content={config.twitter} />
       <meta name="twitter:title" content={title} />
       <meta name="twitter:description" content={description} />
       <meta name="twitter:image" content={image} />
+      <meta name="twitter:image:alt" content={title} />
 
       <SchemaOrg
         isBlogPost={isBlogPost}
